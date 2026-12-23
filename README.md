@@ -8,7 +8,6 @@ Clone the repository, and add the root to paclet directories:
 
 ```mathematica
 PacletDirectoryLoad["path/to/root"];
-
 (* load the library *)
 <<Taggar`CommutativeAlgebra`
 ```
@@ -30,5 +29,11 @@ Out[]= Ideal[{1 - a^2 y, -1 + a x}, {x, y}, <|Modulus->0, CoefficientDomain->Rat
 ```
 
 WIP.
+
+## Version log
+
+**Version 0.0.1,** *on 23 December, 2026* &mdash; Initial release with some documentation.
+
+## License
 
 Licensed under MIT. See [LICENSE](LICENSE).
