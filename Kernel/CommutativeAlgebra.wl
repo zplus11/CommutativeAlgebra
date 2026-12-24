@@ -174,8 +174,6 @@ Options[Ideal] =
 	{Modulus -> 0, CoefficientDomain -> Automatic};
 Ideal::usage =
 	"Ideal[generators, variables] represents the ideal on generators and variables.";
-
-
 Ideal[gens_List, vars_List, opts : OptionsPattern[]] :=
 	normalise[gens, vars,
 		<|Modulus -> OptionValue[Modulus],
@@ -244,8 +242,6 @@ SubidealQ[ideal_Ideal, subideal_Ideal] :=
 IdealIntersection // ClearAll;
 IdealIntersection::usage =
 	"IdealIntersection[ideals] gives the intersection of ideals.";
-
-
 IdealIntersection[ideal_Ideal] :=
 	ideal
 IdealIntersection[ideal1_Ideal, ideal2_Ideal] :=
@@ -272,8 +268,6 @@ IdealQuotient[i1_Ideal, f_] := quotient[i1, f]
 IdealSaturation // ClearAll;
 IdealSaturation::usage =
 	"IdealSaturation[ideal, f] returns the saturation of ideal by f.";
-
-
 IdealSaturation[Ideal[gens_List, vars_List, meta_Association], f_] :=
 	Module[
 		{t, gb},
