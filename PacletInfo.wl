@@ -3,11 +3,11 @@
 PacletObject[
   <|
     "Name" -> "Taggar/CommutativeAlgebra",
-    "Description" -> "Tools for commutative algebra in Mathematica",
+    "Description" -> "Tools for commutative algebra in Wolfram Language",
     "Creator" -> "Naman T.",
     "License" -> "MIT",
     "PublisherID" -> "Taggar",
-    "Version" -> "0.0.1",
+    "Version" -> "1.0.0",
     "WolframVersion" -> "12+",
     "PrimaryContext" -> "Taggar`CommutativeAlgebra`",
     "DocumentationURL" -> "https://resources.wolframcloud.com/PacletRepository/resources",
@@ -17,12 +17,15 @@ PacletObject[
         "Root" -> "Kernel",
         "Context" -> {"Taggar`CommutativeAlgebra`"},
         "Symbols" -> {
+          "Taggar`CommutativeAlgebra`HilbertSeries",
           "Taggar`CommutativeAlgebra`Ideal",
           "Taggar`CommutativeAlgebra`IdealElementQ",
           "Taggar`CommutativeAlgebra`IdealGenerators",
           "Taggar`CommutativeAlgebra`IdealIntersection",
           "Taggar`CommutativeAlgebra`IdealQuotient",
+          "Taggar`CommutativeAlgebra`IdealSaturation",
           "Taggar`CommutativeAlgebra`IdealVariables",
+          "Taggar`CommutativeAlgebra`KrullDimension",
           "Taggar`CommutativeAlgebra`SubidealQ"
         }
       },
