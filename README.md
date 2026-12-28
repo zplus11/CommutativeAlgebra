@@ -1,9 +1,8 @@
 ## Commutative Algebra
 
-<img align="left" src="Media/Headline.svg" width="150">
-`Taggar/CommutativeAlgebra` provides tools for computing with ideals in polynomial rings, relying on Gröbner bases. An ideal is defined once using its generators, variables and coefficient settings, and can then be passed directly to other functions. You can test ideal and radical membership and containment, form intersections, quotients and saturations, and compute invariants such as the Krull dimension, Hilbert series and Hilbert polynomial. Computations work over the rationals and over prime fields, with applications in algebraic geometry, geometric theorem proving, combinatorics and polynomial system solving
+<img align="left" src="Media/Headline.svg" width="150"> `Taggar/CommutativeAlgebra` provides tools for computing with ideals in polynomial rings, relying on Gröbner bases. An ideal is defined once using its generators, variables and coefficient settings, and can then be passed directly to other functions. You can test ideal and radical membership and containment, form intersections, quotients and saturations, and compute invariants such as the Krull dimension, Hilbert series and Hilbert polynomial. Computations work over the rationals and over prime fields, with applications in algebraic geometry, geometric theorem proving, combinatorics and polynomial system solving
 
-On Wolfram Paclet Repository: https://resources.wolframcloud.com/PacletRepository/resources/Taggar/SimplicialHomology/
+On Wolfram Paclet Repository: https://resources.wolframcloud.com/PacletRepository/resources/Taggar/CommutativeAlgebra/
 
 ## Installation
 
@@ -21,35 +20,48 @@ Define an ideal:
 
 ```mathematica
 In[]:= ideal = Ideal[{y - x^2, z - x^3}, {x, y, z}]
-Out[]= Ideal[{y^2 - x z, x y - z, x^2 - y}, {x, y, z}, <|Modulus->0, CoefficientDomain->Automatic|>]
+Out[]= Ideal[{-x^2 + y, -x^3 + z}, {x, y, z}]
 ```
 
-The generators are replaced by a Gröbner basis in the `DegreeReverseLexicographic` order. Retrieve the basis and the variables:
+Retrieve the basis and the variables:
 
 ```mathematica
 In[]:= {IdealGenerators[ideal], IdealVariables[ideal]}
-Out[]= {{y^2 - x z, x y - z, x^2 - y}, {x, y, z}}
+Out[]= {{-x^2 + y, -x^3 + z}, {x, y, z}
 ```
 
-Define an ideal over a finite field:
+Combine and separate geometric objects:
 
 ```mathematica
-In[]:= Ideal[{x^2 + 1}, {x}, Modulus -> 2]
-Out[]= Ideal[{1 + x^2}, {x}, <|Modulus->2, CoefficientDomain->Automatic|>]
+In[]:= axes = IdealIntersection[Ideal[{y, z}, {x, y, z}], Ideal[{x, z}, {x, y, z}], Ideal[{x, y}, {x, y, z}]]
+Out[]= Ideal[{y z, x z, x y}, {x, y, z}]
+In[]:= IdealQuotient[axes, Ideal[{y, z}, {x, y, z}]]
+Out[]= Ideal[{x, y z}, {x, y, z}]
 ```
 
-Define an ideal over a field with parameters:
+Intersect over finite fields or parametric domains:
 
 ```mathematica
-In[]:= Ideal[{a x - 1, x^2 - y}, {x, y}, CoefficientDomain -> RationalFunctions]
-Out[]= Ideal[{1 - a^2 y, -1 + a x}, {x, y}, <|Modulus->0, CoefficientDomain->RationalFunctions|>]
+In[]:= two = Ideal[{2 x}, {x}];
+In[]:= three = Ideal[{3 x}, {x}];
+In[]:= IdealIntersection[two, three, CoefficientDomain -> Integers]
+Out[]= Ideal[{6 x}, {x}]
 ```
 
-For a full view of the documentation, see https://resources.wolframcloud.com/PacletRepository/resources/Taggar/SimplicialHomology/.
+Compare with:
+
+```mathematica
+In[]:= IdealIntersection[two, three]
+Out[]= Ideal[{x}, {x}]
+```
+
+For a full view of the documentation, see https://resources.wolframcloud.com/PacletRepository/resources/Taggar/CommutativeAlgebra/.
 
 ## Version log
 
-**Version 1.0.0,** *on 24 December, 2026* &mdash; First release. [log](https://github.com/zplus11/CommutativeAlgebra/compare/v0.0.1...v1.0.0)
+**Version 1.1.0,** *on 28 December, 2026* &mdash; Design refactor; now input data is not normalised immediately; options like `Modulus` and `CoefficientDomain` are now taken away from `Ideal` and are to be provided separately to each function [log](https://github.com/zplus11/CommutativeAlgebra/compare/v1.0.0...v1.1.0)
+
+**v1.0.0,** *on 24 December, 2026* &mdash; First release. [log](https://github.com/zplus11/CommutativeAlgebra/compare/v0.0.1...v1.0.0)
 
 **v0.0.1,** *on 23 December, 2026* &mdash; Initial upload with some documentation.
 

@@ -7,7 +7,7 @@ PacletObject[
     "Creator" -> "Naman T.",
     "License" -> "MIT",
     "PublisherID" -> "Taggar",
-    "Version" -> "1.0.0",
+    "Version" -> "1.1.0",
     "WolframVersion" -> "12+",
     "PrimaryContext" -> "Taggar`CommutativeAlgebra`",
     "DocumentationURL" -> "https://resources.wolframcloud.com/PacletRepository/resources",
@@ -17,6 +17,7 @@ PacletObject[
         "Root" -> "Kernel",
         "Context" -> {"Taggar`CommutativeAlgebra`"},
         "Symbols" -> {
+          "Taggar`CommutativeAlgebra`HilbertPolynomial",
           "Taggar`CommutativeAlgebra`HilbertSeries",
           "Taggar`CommutativeAlgebra`Ideal",
           "Taggar`CommutativeAlgebra`IdealElementQ",
@@ -26,6 +27,7 @@ PacletObject[
           "Taggar`CommutativeAlgebra`IdealSaturation",
           "Taggar`CommutativeAlgebra`IdealVariables",
           "Taggar`CommutativeAlgebra`KrullDimension",
+          "Taggar`CommutativeAlgebra`RadicalMembership",
           "Taggar`CommutativeAlgebra`SubidealQ"
         }
       },
