@@ -34,26 +34,49 @@ Begin["`Private`"];
 (*Internal helpers*)
 
 
+$options = {Modulus -> 0, CoefficientDomain -> Automatic};
+
+
+getMeta[head_, opts___] :=
+	Module[
+		{mod, dom},
+		
+		mod = OptionValue[head, {opts}, Modulus];
+		dom = OptionValue[head, {opts}, CoefficientDomain];
+		Which[
+			\[Not] (mod === 0 \[Or] (IntegerQ[mod] \[And] mod > 1 \[And] PrimeQ[mod])),
+				Message[Ideal::InvalidModulo, mod]; $Failed,
+			\[Not] MemberQ[{Automatic, Integers, Rationals, RationalFunctions}, dom],
+				Message[Ideal::InvalidDomain, dom]; $Failed,
+			True,
+				<|Modulus -> mod, CoefficientDomain -> dom|>]]
+
+
+opt[meta_Association] :=
+	Sequence[
+		Modulus -> meta[Modulus],
+		CoefficientDomain -> meta[CoefficientDomain]]
+
+
 normalise[gens_List, vars_List, meta_Association] :=
 	Module[
-		{mod, dom, clean, gb},
-
-		mod = Lookup[meta, Modulus, 0];
-		dom = Lookup[meta, CoefficientDomain, Automatic];
+		{clean, gb},
+		
 		clean = DeleteCases[Expand[gens], 0];
 
 		If[clean === {},
-			Return[Ideal[{}, vars, meta]]];
+			Return[Ideal[{}, vars]]];
 
 		gb = GroebnerBasis[clean, vars,
 			MonomialOrder -> DegreeReverseLexicographic,
-			Modulus -> mod,
-			CoefficientDomain -> dom];
+			Evaluate[opt[meta]]];
 
-		If[AnyTrue[gb, # =!= 0 && Variables[#] === {} &],
+		(* over Integers a constant need not be a unit *)
+		If[meta[CoefficientDomain] =!= Integers \[And]
+				AnyTrue[gb, # =!= 0 && Variables[#] === {} &],
 			gb = {1}];
 
-		Ideal[gb, vars, meta]]
+		Ideal[gb, vars]]
 
 
 minimal[{}] := {}
@@ -85,9 +108,10 @@ hilnum[exps_List, n_Integer, t_] :=
 			t hilnum[quot, n, t]]]
 
 
-hildat[Ideal[gens_List, vars_List, meta_Association]] :=
+hildat[Ideal[g_List, vars_List], meta_Association] :=
 	Module[
-		{t, n, lm, exps, num, m = 0},
+		{t, n, lm, exps, num, m = 0, gens},
+		gens = First[normalise[g, vars, meta]];
 		
 		If[gens === {1},
 			Return[{0, 0, t}]];
@@ -107,24 +131,21 @@ hildat[Ideal[gens_List, vars_List, meta_Association]] :=
 		{num, n - m, t}]
 
 
-intersect[
-	Ideal[g1_List, vars1_List, meta1_Association],
-	Ideal[g2_List, vars2_List, meta2_Association]
-] :=
+intersect[Ideal[g1_List, vars1_List], Ideal[g2_List, vars2_List], meta_Association] :=
 	Module[
 		{t, gb},
 		
 		(* both must be compatible *)
-		If[vars1 =!= vars2 || meta1 =!= meta2,
+		If[vars1 =!= vars2,
 			Return[$Failed]];
 
 		Which[
 			g1 === {} \[Or] g2 === {},
-				Ideal[{}, vars1, meta1],
+				Ideal[{}, vars1],
 			g1 === {1},
-				Ideal[g2, vars1, meta1],
+				Ideal[g2, vars1],
 			g2 === {1},
-				Ideal[g1, vars1, meta1],
+				Ideal[g1, vars1],
 			True,
 				t = Unique["tag$"];
 				
@@ -133,36 +154,32 @@ intersect[
 					Prepend[vars1, t],
 					{t},
 					MonomialOrder -> EliminationOrder,
-					Evaluate[opt[meta1]]];
+					Evaluate[opt[meta]]];
 				
-				normalise[gb, vars1, meta1]]]
+				normalise[gb, vars1, meta]]]
 
 
-quotient[Ideal[gens_List, vars_List, meta_Association], f_] :=
+quotient[Ideal[gens_List, vars_List], f_, meta_Association] :=
 	Module[
 		{inter, qgens},
 		
-		If[Expand[f] === 0,
-			Return[Ideal[{1}, vars, meta]]];
+		(* f may vanish modulo p *)
+		If[First[normalise[{f}, vars, meta]] === {},
+			Return[Ideal[{1}, vars]]];
 		If[gens === {1},
-			Return[Ideal[{1}, vars, meta]]];
+			Return[Ideal[{1}, vars]]];
 		If[gens === {},
-			Return[Ideal[{}, vars, meta]]];
+			Return[Ideal[{}, vars]]];
 		
 		inter = intersect[
-			Ideal[gens, vars, meta],
-			normalise[{f}, vars, meta]];
+			Ideal[gens, vars],
+			normalise[{f}, vars, meta],
+			meta];
 		qgens = First[First[PolynomialReduce[#, {f}, vars,
 					Evaluate[opt[meta]]]]] & /@
-			IdealGenerators[inter];
+			First[inter];
 		
 		normalise[qgens, vars, meta]]
-
-
-opt[meta_Association] :=
-	Sequence[
-		Modulus -> Lookup[meta, Modulus, 0],
-		CoefficientDomain -> Lookup[meta, CoefficientDomain, Automatic]]
 
 
 (* ::Subsection:: *)
@@ -170,43 +187,44 @@ opt[meta_Association] :=
 
 
 Ideal // ClearAll;
-Options[Ideal] =
-	{Modulus -> 0, CoefficientDomain -> Automatic};
 Ideal::usage =
 	"Ideal[generators, variables] represents the ideal on generators and variables.";
-Ideal[gens_List, vars_List, opts : OptionsPattern[]] :=
-	normalise[gens, vars,
-		<|Modulus -> OptionValue[Modulus],
-		  CoefficientDomain -> OptionValue[CoefficientDomain]|>]
-Ideal[gens_List, opts : OptionsPattern[]] :=
-	Ideal[gens, Variables[gens], opts]
+Ideal::InvalidModulo =
+	"Modulus -> `1` must be 0 or a prime.";
+Ideal::InvalidDomain =
+	"Unsupported CoefficientDomain -> `1`.";
+Ideal[gens_List] :=
+	Ideal[gens, Variables[gens]]
 
 
 IdealGenerators // ClearAll;
 IdealGenerators::usage =
-	"IdealGenerators[ideal] returns the associated variables of ideal.";
-IdealGenerators[Ideal[gens_List, _List, _Association]] := gens
+	"IdealGenerators[ideal] returns the generators of ideal.";
+IdealGenerators[Ideal[gens_List, _List]] := gens
 
 
 IdealVariables // ClearAll;
 IdealVariables::usage =
 	"IdealVariables[ideal] returns the associated variables of ideal.";
-IdealVariables[Ideal[_List, vars_List, _Association]] := vars
+IdealVariables[Ideal[_List, vars_List]] := vars
 
 
 IdealElementQ // ClearAll;
 RadicalMembership // ClearAll;
-Options[IdealElementQ] = {RadicalMembership -> False};
+Options[IdealElementQ] = Append[$options, RadicalMembership -> False];
 IdealElementQ::usage =
 	"IdealElementQ[ideal, f] checks whether f belongs to ideal.";
 RadicalMembership::usage =
 	"RadicalMembership is an option for checking radical membership in ideals.";
 IdealElementQ[
-	Ideal[gens_List, vars_List, meta_Association],
+	Ideal[gens_List, vars_List],
 	f_,
 	opts : OptionsPattern[]] :=
 		Module[
-			{t, gb},
+			{meta, t, gb},
+			
+			meta = getMeta[IdealElementQ, opts];
+			If[meta === $Failed, Return[$Failed]];
 		
 			If[gens === {1} \[Or] Expand[f] === 0, Return[True]];
 			If[gens === {}, Return[False]];
@@ -215,67 +233,97 @@ IdealElementQ[
 			If[TrueQ[OptionValue[RadicalMembership]],
 				t = Unique["rad$"];
 
-				gb = GroebnerBasis[
+				gb = First[normalise[
 					Append[gens, 1 - t*f],
 					Prepend[vars, t],
-					MonomialOrder -> DegreeReverseLexicographic,
-					Evaluate[opt[meta]]];
+					meta]];
 				
 				Return[gb === {1}]];
 		
 			(* otherwise *)
 			Last[
 				PolynomialReduce[
-					f, gens, vars,
+					f, First[normalise[gens, vars, meta]], vars,
 					MonomialOrder -> DegreeReverseLexicographic,
 					Evaluate[opt[meta]]]] === 0]
 
 
 SubidealQ // ClearAll;
+Options[SubidealQ] = $options;
 SubidealQ::usage =
 	"SubidealQ[ideal, sub] checks if sub is a subideal of ideal.";
-SubidealQ[ideal_Ideal, subideal_Ideal] :=
-	AllTrue[IdealGenerators[subideal],
-		IdealElementQ[ideal, #] &]
+SubidealQ[ideal_Ideal, subideal_Ideal, opts : OptionsPattern[]] :=
+	If[getMeta[SubidealQ, opts] === $Failed,
+		$Failed,
+		AllTrue[IdealGenerators[subideal],
+			IdealElementQ[ideal, #, opts] &]]
 
 
 IdealIntersection // ClearAll;
+Options[IdealIntersection] = $options;
 IdealIntersection::usage =
 	"IdealIntersection[ideals] gives the intersection of ideals.";
-IdealIntersection[ideal_Ideal] :=
-	ideal
-IdealIntersection[ideal1_Ideal, ideal2_Ideal] :=
-	intersect[ideal1, ideal2]
-IdealIntersection[ideal1_Ideal, ideal2_Ideal, ideals__Ideal] :=
-	Fold[IdealIntersection,
-		IdealIntersection[ideal1, ideal2], {ideals}]
+IdealIntersection[ideal_Ideal, opts : OptionsPattern[]] :=
+	If[getMeta[IdealIntersection, opts] === $Failed,
+		$Failed,
+		ideal]
+IdealIntersection[ideal1_Ideal, ideals__Ideal, opts : OptionsPattern[]] :=
+	With[{meta = getMeta[IdealIntersection, opts]},
+		If[meta === $Failed,
+			$Failed,
+			Fold[intersect[#1, #2, meta] &, ideal1, {ideals}]]]
 
 
 IdealQuotient // ClearAll;
+Options[IdealQuotient] = $options;
 IdealQuotient::usage =
 	"IdealQuotient[ideal, subideal] quotients the ideal by subideal.";
-IdealQuotient[ideal_Ideal, subideal : Ideal[g_List, _List, _Association]] :=
-	Which[
-		g === {},
-			Ideal[{1}, IdealVariables[ideal], ideal[[3]]],
-		g === {1},
-			ideal,
-		True,
-			IdealIntersection @@ (quotient[ideal, #] & /@ g)]
-IdealQuotient[i1_Ideal, f_] := quotient[i1, f]
+IdealQuotient[ideal_Ideal, Ideal[g_List, _List], opts : OptionsPattern[]] :=
+	With[{meta = getMeta[IdealQuotient, opts]},
+		Which[
+			meta === $Failed,
+				$Failed,
+			g === {},
+				Ideal[{1}, IdealVariables[ideal]],
+			g === {1},
+				ideal,
+			True,
+				Fold[intersect[#1, #2, meta] &,
+					quotient[ideal, #, meta] & /@ g]]]
+IdealQuotient[ideal_Ideal, f_, opts : OptionsPattern[]] :=
+	With[{meta = getMeta[IdealQuotient, opts]},
+		If[meta === $Failed,
+			$Failed,
+			quotient[ideal, f, meta]]]
 
 
 IdealSaturation // ClearAll;
+Options[IdealSaturation] = $options;
 IdealSaturation::usage =
 	"IdealSaturation[ideal, f] returns the saturation of ideal by f.";
-IdealSaturation[Ideal[gens_List, vars_List, meta_Association], f_] :=
+IdealSaturation[ideal_Ideal, Ideal[g_List, _List], opts : OptionsPattern[]] :=
+	With[{meta = getMeta[IdealSaturation, opts]},
+		Which[
+			meta === $Failed,
+				$Failed,
+			g === {},
+				Ideal[{1}, IdealVariables[ideal]],
+			g === {1},
+				ideal,
+			True,
+				Fold[intersect[#1, #2, meta] &,
+					IdealSaturation[ideal, #, opts] & /@ g]]]
+IdealSaturation[Ideal[gens_List, vars_List], f_, opts : OptionsPattern[]] :=
 	Module[
-		{t, gb},
+		{meta, t, gb},
+		
+		meta = getMeta[IdealSaturation, opts];
+		If[meta === $Failed, Return[$Failed]];
 		
 		If[Expand[f] === 0 \[Or] gens === {1},
-			Return[Ideal[{1}, vars, meta]]];
+			Return[Ideal[{1}, vars]]];
 		If[gens === {},
-			Return[Ideal[{}, vars, meta]]];
+			Return[Ideal[{}, vars]]];
 			
 		t = Unique["sat$"];
 		gb = GroebnerBasis[
@@ -286,44 +334,50 @@ IdealSaturation[Ideal[gens_List, vars_List, meta_Association], f_] :=
 			Evaluate[opt[meta]]];
 		
 		normalise[gb, vars, meta]]
-IdealSaturation[ideal_Ideal, Ideal[g_List, _List, _Association]] :=
-	Which[
-		g === {},
-			Ideal[{1}, IdealVariables[ideal], ideal[[3]]],
-		g === {1},
-			ideal,
-		True,
-			IdealIntersection @@ (IdealSaturation[ideal, #] & /@ g)]
 
 
 HilbertSeries // ClearAll;
+Options[HilbertSeries] = $options;
 HilbertSeries::usage =
 	"HilbertSeries[ideal, t] calculates the Hilbert series of t in ideal.";
-HilbertSeries[ideal_Ideal, t_] :=
+HilbertSeries[ideal_Ideal, t_, opts : OptionsPattern[]] :=
 	Module[
-		{num, k, tVar},
+		{meta, num, k, tVar},
 		
-		{num, k, tVar} = hildat[ideal];
+		meta = getMeta[HilbertSeries, opts];
+		If[meta === $Failed, Return[$Failed]];
+		
+		{num, k, tVar} = hildat[ideal, meta];
 		Factor[(num /. tVar -> t) / (1 - t)^k]]
 
 
 KrullDimension // ClearAll;
+Options[KrullDimension] = $options;
 KrullDimension::usage =
 	"KrullDimension[ideal] gives the Krull dimension of ideal.";
-KrullDimension[ideal_Ideal] :=
-	If[IdealGenerators[ideal] === {1},
-		Return[-1],
-		Part[hildat[ideal], 2]]
+KrullDimension[ideal_Ideal, opts : OptionsPattern[]] :=
+	Module[
+		{meta, num, k, tVar},
+		
+		meta = getMeta[KrullDimension, opts];
+		If[meta === $Failed, Return[$Failed]];
+		
+		{num, k, tVar} = hildat[ideal, meta];
+		If[num === 0, -1, k]]
 
 
 HilbertPolynomial // ClearAll;
+Options[HilbertPolynomial] = $options;
 HilbertPolynomial::usage =
 	"HilbertPolynomial[ideal, d] gives the Hilbert polynomial of ideal in d.";
-HilbertPolynomial[ideal_Ideal, d_] :=
+HilbertPolynomial[ideal_Ideal, d_, opts : OptionsPattern[]] :=
 	Module[
-		{num, k, tVar, coeffs},
+		{meta, num, k, tVar, coeffs},
 		
-		{num, k, tVar} = hildat[ideal];
+		meta = getMeta[HilbertPolynomial, opts];
+		If[meta === $Failed, Return[$Failed]];
+		
+		{num, k, tVar} = hildat[ideal, meta];
 		If[k <= 0,
 			Return[0]];
 		coeffs = CoefficientList[num, tVar];
