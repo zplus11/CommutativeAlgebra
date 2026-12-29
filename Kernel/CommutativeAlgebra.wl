@@ -11,6 +11,7 @@ HilbertPolynomial;
 HilbertSeries;
 Ideal;
 IdealElementQ;
+IdealElimination;
 IdealGenerators;
 IdealIntersection;
 IdealQuotient;
@@ -34,7 +35,8 @@ Begin["`Private`"];
 (*Internal helpers*)
 
 
-$options = {Modulus -> 0, CoefficientDomain -> Automatic};
+$options =
+	{Modulus -> 0, CoefficientDomain -> Automatic};
 
 
 getMeta[head_, opts___] :=
@@ -79,7 +81,35 @@ normalise[gens_List, vars_List, meta_Association] :=
 		Ideal[gb, vars]]
 
 
-minimal[{}] := {}
+eliminate[polys_List, keep_List, elim_List, meta_Association] :=
+	Module[
+		{clean = DeleteCases[Expand[polys], 0]},
+		
+		Which[
+			clean === {},
+				{},
+			elim === {},
+				clean,
+			keep === {},
+				Select[IdealGenerators @ normalise[clean, elim, meta],
+					FreeQ[#, Alternatives @@ elim] &],
+			True,
+				GroebnerBasis[clean, keep, elim,
+					MonomialOrder -> EliminationOrder,
+					Evaluate[opt[meta]]]]]
+
+
+saturate[gens_List, vars_List, f_, meta_Association] :=
+	Module[
+		{t = Unique["sat$"]},
+		
+		normalise[eliminate[
+			Append[gens, 1 - t*f], vars, {t}, meta],
+			vars, meta]]
+
+
+minimal[{}] :=
+	{}
 minimal[exps_List] :=
 	Module[
 		{sorted = DeleteDuplicates[exps], keep = {}},
@@ -93,8 +123,11 @@ minimal[exps_List] :=
 		keep]
 
 
-hilnum[{}, n_Integer, t_] := 1
-hilnum[exps_List, n_Integer, t_] /; MemberQ[exps, ConstantArray[0, n]] := 0
+hilnum[{}, n_Integer, t_] :=
+	1
+hilnum[exps_List, n_Integer, t_] /;
+	MemberQ[exps, ConstantArray[0, n]] :=
+		0
 hilnum[exps_List, n_Integer, t_] :=
 	Module[
 		{counts, pivot, sub, quot},
@@ -111,7 +144,7 @@ hilnum[exps_List, n_Integer, t_] :=
 hildat[Ideal[g_List, vars_List], meta_Association] :=
 	Module[
 		{t, n, lm, exps, num, m = 0, gens},
-		gens = First[normalise[g, vars, meta]];
+		gens = IdealGenerators @ normalise[g, vars, meta];
 		
 		If[gens === {1},
 			Return[{0, 0, t}]];
@@ -148,15 +181,9 @@ intersect[Ideal[g1_List, vars1_List], Ideal[g2_List, vars2_List], meta_Associati
 				Ideal[g1, vars1],
 			True,
 				t = Unique["tag$"];
-				
-				gb = GroebnerBasis[
-					Join[t*g1, (1 - t)*g2],
-					Prepend[vars1, t],
-					{t},
-					MonomialOrder -> EliminationOrder,
-					Evaluate[opt[meta]]];
-				
-				normalise[gb, vars1, meta]]]
+				normalise[eliminate[
+					Join[t*g1, (1 - t)*g2], vars1, {t}, meta],
+					vars1, meta]]]
 
 
 quotient[Ideal[gens_List, vars_List], f_, meta_Association] :=
@@ -164,7 +191,7 @@ quotient[Ideal[gens_List, vars_List], f_, meta_Association] :=
 		{inter, qgens},
 		
 		(* f may vanish modulo p *)
-		If[First[normalise[{f}, vars, meta]] === {},
+		If[IdealGenerators @ normalise[{f}, vars, meta] === {},
 			Return[Ideal[{1}, vars]]];
 		If[gens === {1},
 			Return[Ideal[{1}, vars]]];
@@ -184,6 +211,10 @@ quotient[Ideal[gens_List, vars_List], f_, meta_Association] :=
 
 (* ::Subsection:: *)
 (*API*)
+
+
+(* ::Subsubsection:: *)
+(*Base*)
 
 
 Ideal // ClearAll;
@@ -211,7 +242,8 @@ IdealVariables[Ideal[_List, vars_List]] := vars
 
 IdealElementQ // ClearAll;
 RadicalMembership // ClearAll;
-Options[IdealElementQ] = Append[$options, RadicalMembership -> False];
+Options[IdealElementQ] =
+	Append[$options, RadicalMembership -> False];
 IdealElementQ::usage =
 	"IdealElementQ[ideal, f] checks whether f belongs to ideal.";
 RadicalMembership::usage =
@@ -231,14 +263,7 @@ IdealElementQ[
 
 			(* if radical membership *)
 			If[TrueQ[OptionValue[RadicalMembership]],
-				t = Unique["rad$"];
-
-				gb = First[normalise[
-					Append[gens, 1 - t*f],
-					Prepend[vars, t],
-					meta]];
-				
-				Return[gb === {1}]];
+				Return[First @ saturate[gens, vars, f, meta] === {1}]];
 		
 			(* otherwise *)
 			Last[
@@ -249,7 +274,8 @@ IdealElementQ[
 
 
 SubidealQ // ClearAll;
-Options[SubidealQ] = $options;
+Options[SubidealQ] =
+	$options;
 SubidealQ::usage =
 	"SubidealQ[ideal, sub] checks if sub is a subideal of ideal.";
 SubidealQ[ideal_Ideal, subideal_Ideal, opts : OptionsPattern[]] :=
@@ -259,10 +285,18 @@ SubidealQ[ideal_Ideal, subideal_Ideal, opts : OptionsPattern[]] :=
 			IdealElementQ[ideal, #, opts] &]]
 
 
+(* ::Subsubsection:: *)
+(*Constructions*)
+
+
 IdealIntersection // ClearAll;
-Options[IdealIntersection] = $options;
+Options[IdealIntersection] =
+	$options;
 IdealIntersection::usage =
 	"IdealIntersection[ideals] gives the intersection of ideals.";
+SyntaxInformation[Ideal] =
+	{"ArgumentsPattern" -> {_, _.},
+	 "LocalVariables" -> {"Solve", {2, 2}}};
 IdealIntersection[ideal_Ideal, opts : OptionsPattern[]] :=
 	If[getMeta[IdealIntersection, opts] === $Failed,
 		$Failed,
@@ -275,7 +309,8 @@ IdealIntersection[ideal1_Ideal, ideals__Ideal, opts : OptionsPattern[]] :=
 
 
 IdealQuotient // ClearAll;
-Options[IdealQuotient] = $options;
+Options[IdealQuotient] =
+	$options;
 IdealQuotient::usage =
 	"IdealQuotient[ideal, subideal] quotients the ideal by subideal.";
 IdealQuotient[ideal_Ideal, Ideal[g_List, _List], opts : OptionsPattern[]] :=
@@ -298,7 +333,8 @@ IdealQuotient[ideal_Ideal, f_, opts : OptionsPattern[]] :=
 
 
 IdealSaturation // ClearAll;
-Options[IdealSaturation] = $options;
+Options[IdealSaturation] =
+	$options;
 IdealSaturation::usage =
 	"IdealSaturation[ideal, f] returns the saturation of ideal by f.";
 IdealSaturation[ideal_Ideal, Ideal[g_List, _List], opts : OptionsPattern[]] :=
@@ -325,19 +361,37 @@ IdealSaturation[Ideal[gens_List, vars_List], f_, opts : OptionsPattern[]] :=
 		If[gens === {},
 			Return[Ideal[{}, vars]]];
 			
-		t = Unique["sat$"];
-		gb = GroebnerBasis[
-			Append[gens, 1 - t * f],
-			Prepend[vars, t],
-			{t},
-			MonomialOrder -> EliminationOrder,
-			Evaluate[opt[meta]]];
+		saturate[gens, vars, f, meta]]
+
+
+IdealElimination // ClearAll;
+Options[IdealElimination] =
+	$options;
+IdealElimination::usage =
+	"IdealElimination[ideal, vars] eliminates vars from ideal.";
+IdealElimination[ideal_Ideal, elims_List, opts : OptionsPattern[]] :=
+	Module[
+		{meta, keep, drop, gb},
 		
-		normalise[gb, vars, meta]]
+		meta = getMeta[IdealElimination, opts];
+		drop = Select[IdealVariables[ideal], MemberQ[elims, #] &];
+		keep = Complement[IdealVariables[ideal], drop];
+		gb = eliminate[IdealGenerators[ideal], keep, drop, meta];
+		
+		If[keep === {},
+			Ideal[gb, {}],
+			normalise[gb, keep, meta]]]
+IdealElimination[ideal_Ideal, x_Symbol, opts : OptionsPattern[]] :=
+	IdealElimination[ideal, {x}, opts]
+
+
+(* ::Subsubsection:: *)
+(*Invariants*)
 
 
 HilbertSeries // ClearAll;
-Options[HilbertSeries] = $options;
+Options[HilbertSeries] =
+	$options;
 HilbertSeries::usage =
 	"HilbertSeries[ideal, t] calculates the Hilbert series of t in ideal.";
 HilbertSeries[ideal_Ideal, t_, opts : OptionsPattern[]] :=
@@ -352,7 +406,8 @@ HilbertSeries[ideal_Ideal, t_, opts : OptionsPattern[]] :=
 
 
 KrullDimension // ClearAll;
-Options[KrullDimension] = $options;
+Options[KrullDimension] =
+	$options;
 KrullDimension::usage =
 	"KrullDimension[ideal] gives the Krull dimension of ideal.";
 KrullDimension[ideal_Ideal, opts : OptionsPattern[]] :=
@@ -367,7 +422,8 @@ KrullDimension[ideal_Ideal, opts : OptionsPattern[]] :=
 
 
 HilbertPolynomial // ClearAll;
-Options[HilbertPolynomial] = $options;
+Options[HilbertPolynomial] =
+	$options;
 HilbertPolynomial::usage =
 	"HilbertPolynomial[ideal, d] gives the Hilbert polynomial of ideal in d.";
 HilbertPolynomial[ideal_Ideal, d_, opts : OptionsPattern[]] :=
