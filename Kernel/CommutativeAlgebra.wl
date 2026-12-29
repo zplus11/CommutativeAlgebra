@@ -294,6 +294,9 @@ Options[IdealIntersection] =
 	$options;
 IdealIntersection::usage =
 	"IdealIntersection[ideals] gives the intersection of ideals.";
+SyntaxInformation[Ideal] =
+	{"ArgumentsPattern" -> {_, _.},
+	 "LocalVariables" -> {"Solve", {2, 2}}};
 IdealIntersection[ideal_Ideal, opts : OptionsPattern[]] :=
 	If[getMeta[IdealIntersection, opts] === $Failed,
 		$Failed,
@@ -371,7 +374,7 @@ IdealElimination[ideal_Ideal, elims_List, opts : OptionsPattern[]] :=
 		{meta, keep, drop, gb},
 		
 		meta = getMeta[IdealElimination, opts];
-		drop = Select[IdealVariables[ideal], MemberQ[elim, #] &];
+		drop = Select[IdealVariables[ideal], MemberQ[elims, #] &];
 		keep = Complement[IdealVariables[ideal], drop];
 		gb = eliminate[IdealGenerators[ideal], keep, drop, meta];
 		
