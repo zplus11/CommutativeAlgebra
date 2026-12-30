@@ -378,8 +378,10 @@ IdealElimination[ideal_Ideal, elims_List, opts : OptionsPattern[]] :=
 		{meta, keep, drop, gb},
 		
 		meta = getMeta[IdealElimination, opts];
+		If[meta === $Failed,
+			Return[$Failed]];
 		drop = Select[IdealVariables[ideal], MemberQ[elims, #] &];
-		keep = Complement[IdealVariables[ideal], drop];
+		keep = Select[IdealVariables[ideal], \[Not] MemberQ[elims, #] &];
 		gb = eliminate[IdealGenerators[ideal], keep, drop, meta];
 		
 		If[keep === {},
@@ -474,7 +476,7 @@ rhVariables[RingHomomorphism[_List, variables_List]] :=
 	variables
 
 
-RingHomomorphism // ClearAll;
+RingHomomorphismKernel // ClearAll;
 RingHomomorphismKernel::usage =
 	"RingHomomorphismKernel[phi] finds the kernel of the ring homomorphism phi.";
 RingHomomorphismKernel[phi_RingHomomorphism, opts : OptionsPattern[]] :=
