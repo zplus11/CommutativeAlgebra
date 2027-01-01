@@ -21,6 +21,7 @@ PacletObject[
           "Taggar`CommutativeAlgebra`HilbertSeries",
           "Taggar`CommutativeAlgebra`Ideal",
           "Taggar`CommutativeAlgebra`IdealElementQ",
+          "Taggar`CommutativeAlgebra`IdealElimination",
           "Taggar`CommutativeAlgebra`IdealGenerators",
           "Taggar`CommutativeAlgebra`IdealIntersection",
           "Taggar`CommutativeAlgebra`IdealQuotient",
@@ -28,6 +29,10 @@ PacletObject[
           "Taggar`CommutativeAlgebra`IdealVariables",
           "Taggar`CommutativeAlgebra`KrullDimension",
           "Taggar`CommutativeAlgebra`RadicalMembership",
+          "Taggar`CommutativeAlgebra`RingHomomorphism",
+          "Taggar`CommutativeAlgebra`RingHomomorphismImage",
+          "Taggar`CommutativeAlgebra`RingHomomorphismKernel",
+          "Taggar`CommutativeAlgebra`RingHomomorphismPreimage",
           "Taggar`CommutativeAlgebra`SubidealQ"
         }
       },
