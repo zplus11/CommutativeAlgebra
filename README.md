@@ -35,6 +35,7 @@ Combine and separate geometric objects:
 ```mathematica
 In[]:= axes = IdealIntersection[Ideal[{y, z}, {x, y, z}], Ideal[{x, z}, {x, y, z}], Ideal[{x, y}, {x, y, z}]]
 Out[]= Ideal[{y z, x z, x y}, {x, y, z}]
+
 In[]:= IdealQuotient[axes, Ideal[{y, z}, {x, y, z}]]
 Out[]= Ideal[{x, y z}, {x, y, z}]
 ```
@@ -55,11 +56,32 @@ In[]:= IdealIntersection[two, three]
 Out[]= Ideal[{x}, {x}]
 ```
 
+Define a ring homomorphism:
+
+```mathematica
+In[]:= phi = RingHomomorphism[{a -> s + t, b -> s^2 + t^2}, {s, t}];
+```
+
+Find its kernel, or images/preimages under it:
+
+```mathematica
+In[]:= RingHomomorphismKernel[phi]
+Out[]:= Ideal[{}, {a, b}]
+
+In[]:= RingHomomorphismPreimage[phi, Ideal[{s t}, {s, t}]]
+Out[]= Ideal[{a^2 - b}, {a, b}]
+
+In[]:= RingHomomorphismImage[phi, %]
+Out[]:= Ideal[{s t}, {s, t}]
+```
+
 For a full view of the documentation, see https://resources.wolframcloud.com/PacletRepository/resources/Taggar/CommutativeAlgebra/.
 
 ## Version log
 
-**Version 1.1.0,** *on 28 December, 2026* &mdash; Design refactor; now input data is not normalised immediately; options like `Modulus` and `CoefficientDomain` are now taken away from `Ideal` and are to be provided separately to each function [log](https://github.com/zplus11/CommutativeAlgebra/compare/v1.0.0...v1.1.0)
+**Version 1.2.0,** *on 1 January, 2027* &mdash; Ring homomorphisms (supporting kernels, ideal images, ideal preimages). [log](https://github.com/zplus11/CommutativeAlgebra/compare/v1.1.0...v1.2.0)
+
+**v1.1.0,** *on 28 December, 2026* &mdash; Design refactor; now input data is not normalised immediately; options like `Modulus` and `CoefficientDomain` are now taken away from `Ideal` and are to be provided separately to each function. [log](https://github.com/zplus11/CommutativeAlgebra/compare/v1.0.0...v1.1.0)
 
 **v1.0.0,** *on 24 December, 2026* &mdash; First release. [log](https://github.com/zplus11/CommutativeAlgebra/compare/v0.0.1...v1.0.0)
 
