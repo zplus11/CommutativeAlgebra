@@ -2,7 +2,7 @@
 
 <img align="left" src="Media/Headline.svg" width="150"> `Taggar/CommutativeAlgebra` provides tools for computing with ideals in polynomial rings, relying on Gröbner bases. An ideal is defined once using its generators, variables and coefficient settings, and can then be passed directly to other functions. You can test ideal and radical membership and containment, form intersections, quotients and saturations, and compute invariants such as the Krull dimension, Hilbert series and Hilbert polynomial. Computations work over the rationals and over prime fields, with applications in algebraic geometry, geometric theorem proving, combinatorics and polynomial system solving
 
-On Wolfram Paclet Repository: https://resources.wolframcloud.com/PacletRepository/resources/Taggar/CommutativeAlgebra/
+On Wolfram Paclet Repository: https://resources.wolframcloud.com/PacletRepository/resources/Taggar/CommutativeAlgebra/.
 
 ## Installation
 
